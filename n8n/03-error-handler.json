@@ -1,0 +1,47 @@
+{
+  "name": "LendLoop - Error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Make failures visible: log structured error. Replace/augment with\n// Slack/email alert node in production. Never fail silently.\nconst e = $json;\nconsole.error('[LendLoop n8n ERROR]', JSON.stringify({\n  workflow: e.workflow?.name, executionId: e.execution?.id,\n  error: e.execution?.error?.message, lastNode: e.execution?.lastNodeExecuted,\n  at: new Date().toISOString(),\n}));\nreturn [{ json: { logged: true } }];"
+      },
+      "id": "log-+-alert-(mock)",
+      "name": "Log + alert (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Log + alert (mock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "notes": "Import first, then set this workflow as Error Workflow in the other two workflows' settings."
+}
