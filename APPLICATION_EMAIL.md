@@ -46,10 +46,10 @@ leak patient data.
 Optional bonus projects:
 1. TerraSensor — Rust/Axum endpoint-telemetry ingestion gateway (mTLS,
    Kafka → Cassandra) with a Next.js fleet dashboard, built at Terrabridge
-   Solutions. <PASTE LINK IF PUBLIC, ELSE REMOVE>
+   Solutions.
 2. AI fraud-detection / LLM inference work — vLLM-based LLM/VLM pipelines
    and computer-vision detection at Terrabridge Solutions.
-   <PASTE LINK IF PUBLIC, ELSE REMOVE>
+  
 
 Briefly about me: 3.5+ years across backend engineering, AI/ML and
 distributed systems — currently Product Engineer I (AI/ML Engineer) at
