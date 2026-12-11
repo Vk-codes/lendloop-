@@ -14,7 +14,7 @@ Hello Fluence team,
 I'm applying for the Full-Stack Developer role (via Remotive). Step 1, the
 LendLoop take-home, is complete:
 
-- **GitHub repository:** <PASTE GITHUB REPO URL>
+- **GitHub repository:** https://github.com/Vk-codes/lendloop-
 - **Portfolio:** <PASTE PORTFOLIO URL>
 - **LinkedIn:** https://www.linkedin.com/in/vikas-781280376/
 - **GitHub profile:** https://github.com/Vk-codes
