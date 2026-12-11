@@ -1,0 +1,168 @@
+{
+  "name": "LendLoop - Overdue reminders (daily)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "daily-09:00-utc",
+      "name": "Daily 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.CONVEX_SITE_URL }}/overdue-loans",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-lendloop-secret",
+              "value": "={{ $env.CONVEX_HTTP_SHARED_SECRET }}"
+            }
+          ]
+        },
+        "options": {
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        }
+      },
+      "id": "fetch-overdue-loans-(convex)",
+      "name": "Fetch overdue loans (Convex)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per overdue loan; idempotencyKey = loanId + date so a same-day\n// re-run or retry cannot create duplicate reminder records in Convex.\nconst today = new Date().toISOString().slice(0,10);\nreturn $input.all().flatMap(item =>\n  (item.json.loans ?? []).map(loan => ({ json: {\n    ...loan,\n    idempotencyKey: `${loan.loanId}:overdue:${today}`,\n    text: `[LendLoop] Reminder: \"${loan.toolName}\" was due ${loan.endDate}. ` +\n          `Please return it to its owner. -> ${loan.borrowerName} <${loan.borrowerEmail ?? 'no email on file'}>`,\n  }}))\n);"
+      },
+      "id": "build-reminders-+-idempotency-keys",
+      "name": "Build reminders + idempotency keys",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log($json.text); // Replace with Email/Slack/Discord node in production.\nreturn [{ json: { ...$json, status: 'sent', detail: 'Mock reminder logged by n8n' } }];"
+      },
+      "id": "send-reminder-(mock)",
+      "name": "Send reminder (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE_URL }}/reminder-status",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-lendloop-secret",
+              "value": "={{ $env.CONVEX_HTTP_SHARED_SECRET }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({ loanId: $json.loanId, status: $json.status, detail: $json.detail, idempotencyKey: $json.idempotencyKey }) }}",
+        "options": {
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        }
+      },
+      "id": "write-reminder-status-back-(convex)",
+      "name": "Write reminder status back (Convex)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1120,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 09:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Fetch overdue loans (Convex)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch overdue loans (Convex)": {
+      "main": [
+        [
+          {
+            "node": "Build reminders + idempotency keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build reminders + idempotency keys": {
+      "main": [
+        [
+          {
+            "node": "Send reminder (mock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder (mock)": {
+      "main": [
+        [
+          {
+            "node": "Write reminder status back (Convex)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "notes": "Secret header value is an env-var expression, not a literal secret. Set errorWorkflow after importing the error handler."
+}
