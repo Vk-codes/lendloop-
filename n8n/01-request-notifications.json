@@ -1,0 +1,106 @@
+{
+  "name": "LendLoop - Request notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-request-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-(convex-request-events)",
+      "name": "Webhook (Convex request events)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verify HMAC-SHA256 signature sent by Convex: x-lendloop-signature: sha256=<hex>\n// Secret comes from the n8n environment, never from this exported JSON.\nconst crypto = require('crypto');\nconst secret = $env.N8N_WEBHOOK_SECRET;\nif (!secret) throw new Error('N8N_WEBHOOK_SECRET not set in n8n environment');\nconst raw = JSON.stringify($json.body);\nconst provided = ($json.headers['x-lendloop-signature'] || '').replace('sha256=', '');\nconst expected = crypto.createHmac('sha256', secret).update(raw).digest('hex');\nconst a = Buffer.from(provided), b = Buffer.from(expected);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {\n  throw new Error('Invalid webhook signature');\n}\nreturn [{ json: $json.body }];"
+      },
+      "id": "verify-hmac-signature",
+      "name": "Verify HMAC signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mock notification. Replace with Email/Slack/Discord node in production.\n// Only fields Convex sent are used (data minimization by design).\nconst e = $json;\nconst text = `[LendLoop] ${e.event}: \"${e.toolName}\" ${e.startDate} -> ${e.endDate} ` +\n  `(status: ${e.status}) -> notify ${e.recipientName} <${e.recipientEmail ?? 'no email on file'}>`;\nconsole.log(text);\nreturn [{ json: { notified: true, event: e.event, loanId: e.loanId, idempotencyKey: e.idempotencyKey, text } }];"
+      },
+      "id": "notify-user-(mock)",
+      "name": "Notify user (mock)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "id": "respond-200",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook (Convex request events)": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC signature": {
+      "main": [
+        [
+          {
+            "node": "Notify user (mock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify user (mock)": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "notes": "Set errorWorkflow to the imported 'LendLoop - Error handler' workflow id. Secrets via env vars only."
+}
