@@ -1,0 +1,18 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?set in .env}
+      - N8N_WEBHOOK_SECRET=${N8N_WEBHOOK_SECRET:?set in .env}
+      - CONVEX_HTTP_SHARED_SECRET=${CONVEX_HTTP_SHARED_SECRET:?set in .env}
+      - CONVEX_SITE_URL=${CONVEX_SITE_URL:?set in .env}
+      # Lets Code nodes read the env vars above for HMAC verification.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - GENERIC_TIMEZONE=UTC
+    volumes:
+      - n8n_data:/home/node/.n8n
+volumes:
+  n8n_data:
